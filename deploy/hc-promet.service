@@ -1,0 +1,38 @@
+# Predložak systemd servisa za Web vizualizacijski poslužitelj
+# (radi uz zasebni proces hc-promet-collector.service)
+#
+# Upute za postavljanje:
+# 1. Kopirajte projekt npr. u /opt/hc-promet i pokrenite:
+#      npm install && npm run build
+# 2. Kopirajte oba servisa:
+#      sudo cp deploy/hc-promet-collector.service /etc/systemd/system/hc-promet-collector.service
+#      sudo cp deploy/hc-promet.service /etc/systemd/system/hc-promet.service
+# 3. Pokrenite oba servisa:
+#      sudo systemctl daemon-reload
+#      sudo systemctl enable --now hc-promet-collector hc-promet
+
+[Unit]
+Description=HC Promet - Web poslužitelj za vizualizaciju prometa
+After=network-online.target hc-promet-collector.service
+Wants=network-online.target hc-promet-collector.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/hc-promet
+EnvironmentFile=/opt/hc-promet/.env
+Environment=NODE_ENV=production
+Environment=EXTERNAL_WORKER=true
+ExecStart=/opt/hc-promet/node_modules/.bin/tsx /opt/hc-promet/server.ts
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+NoNewPrivileges=true
+PrivateTmp=true
+ReadWritePaths=/opt/hc-promet/data
+
+[Install]
+WantedBy=multi-user.target

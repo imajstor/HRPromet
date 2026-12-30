@@ -1,0 +1,34 @@
+# Predložak systemd servisa za zasebni 24/7 proces prikupljanja i ETL obrade
+#
+# Upute za postavljanje:
+# 1. Kopirajte ovu datoteku u /etc/systemd/system/hc-promet-collector.service
+# 2. Pokrenite servis:
+#      sudo systemctl daemon-reload
+#      sudo systemctl enable --now hc-promet-collector
+# 3. Provjera logova:
+#      sudo journalctl -u hc-promet-collector -f
+
+[Unit]
+Description=HC Promet - Zasebni proces prikupljanja, čišćenja i ETL obrade baze
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/hc-promet
+EnvironmentFile=/opt/hc-promet/.env
+Environment=NODE_ENV=production
+ExecStart=/opt/hc-promet/node_modules/.bin/tsx /opt/hc-promet/collector-worker.ts
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+NoNewPrivileges=true
+PrivateTmp=true
+ReadWritePaths=/opt/hc-promet/data
+
+[Install]
+WantedBy=multi-user.target

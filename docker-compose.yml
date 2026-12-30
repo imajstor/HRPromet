@@ -1,0 +1,42 @@
+services:
+  hc-promet-collector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hc-promet-collector
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+    volumes:
+      - ./data:/app/data
+    command: ["node", "collector-worker.ts"]
+    healthcheck:
+      disable: true
+
+  hc-promet-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hc-promet-web
+    restart: unless-stopped
+    depends_on:
+      - hc-promet-collector
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      EXTERNAL_WORKER: "true"
+    volumes:
+      - ./data:/app/data
+    command: ["node", "server.ts"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/auth/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
